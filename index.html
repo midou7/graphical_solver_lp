@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solveur Graphique PL (2 variables)</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #dde3ec;
+      --text: #18202c;
+      --muted: #5c687a;
+      --accent: #1f5eff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    h1, h2, h3 { margin: 0 0 12px 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    input, select, button {
+      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+    }
+    input[type="number"] { width: 82px; }
+    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #eef2f7; color: var(--text); border: 1px solid var(--border); }
+    .constraint-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #eef4ff; color: var(--accent); font-weight: 600; }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
+      overflow-x: auto; font-size: 13px; margin: 8px 0 0 0;
+    }
+    #plot { width: 100%; height: 480px; }
+    .slider-box { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+    .slider-box input[type="range"] { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Programmation Linéaire — Méthode Graphique (2 variables)</h1>
+      <div class="row" style="margin-bottom: 12px;">
+        <label>Sens :
+          <select id="sense">
+            <option value="max" selected>Maximiser Z</option>
+            <option value="min">Minimiser Z</option>
+          </select>
+        </label>
+        <span><strong>Z =</strong></span>
+        <input id="cx" type="number" step="any" value="3" /> <span>x +</span>
+        <input id="cy" type="number" step="any" value="5" /> <span>y</span>
+        <label style="margin-left: 12px;">
+          <input id="nonneg" type="checkbox" checked /> x ≥ 0, y ≥ 0
+        </label>
+      </div>
+
+      <h3>Contraintes</h3>
+      <div id="constraints"></div>
+      <div class="row" style="margin-top: 10px;">
+        <button class="secondary" type="button" onclick="addConstraint()">+ Ajouter contrainte</button>
+        <button type="button" onclick="solveAndPlot()">Résoudre et tracer</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Graphique & Région réalisable</h2>
+        <div id="plot"></div>
+        <div class="slider-box">
+          <label for="zSlider"><strong>Droite Z :</strong></label>
+          <input id="zSlider" type="range" step="0.1" oninput="updateZLine()" />
+          <span id="zValue" class="badge">Z = 0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Solution optimale & Dual</h2>
+        <div id="result"></div>
+        <h3 style="margin-top: 16px;">Problème dual</h3>
+        <div id="dual"></div>
+        <h3 style="margin-top: 16px;">Export LaTeX</h3>
+        <button class="secondary" type="button" onclick="copyLatex()">Copier le code LaTeX</button>
+        <pre id="latexOut"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultConstraints = [
+      { a: 1, b: 0, op: "<=", rhs: 4 },
+      { a: 0, b: 2, op: "<=", rhs: 12 },
+      { a: 3, b: 2, op: "<=", rhs: 18 }
+    ];
+
+    let lastFeasible = [];
+    let lastBounds = { maxCoord: 12 };
+
+    function renderConstraints(items = defaultConstraints) {
+      const container = document.getElementById("constraints");
+      container.innerHTML = "";
+      items.forEach((c) => addConstraint(c));
+    }
+
+    function addConstraint(c = { a: 1, b: 1, op: "<=", rhs: 10 }) {
+      const container = document.getElementById("constraints");
+      const div = document.createElement("div");
+      div.className = "constraint-row";
+      div.innerHTML = `
+        <input class="c-a" type="number" step="any" value="${c.a}" /> <span>x +</span>
+        <input class="c-b" type="number" step="any" value="${c.b}" /> <span>y</span>
+        <select class="c-op">
+          <option value="<=" ${c.op === "<=" ? "selected" : ""}>≤</option>
+          <option value=">=" ${c.op === ">=" ? "selected" : ""}>≥</option>
+          <option value="=" ${c.op === "=" ? "selected" : ""}>=</option>
+        </select>
+        <input class="c-rhs" type="number" step="any" value="${c.rhs}" />
+        <button class="secondary" type="button" onclick="this.parentElement.remove(); solveAndPlot();">✕</button>
+      `;
+      container.appendChild(div);
+    }
+
+    function getModel() {
+      const sense = document.getElementById("sense").value;
+      const cx = parseFloat(document.getElementById("cx").value) || 0;
+      const cy = parseFloat(document.getElementById("cy").value) || 0;
+      const nonneg = document.getElementById("nonneg").checked;
+      const rows = [...document.querySelectorAll(".constraint-row")];
+      const constraints = rows.map((r) => ({
+        a: parseFloat(r.querySelector(".c-a").value) || 0,
+        b: parseFloat(r.querySelector(".c-b").value) || 0,
+        op: r.querySelector(".c-op").value,
+        rhs: parseFloat(r.querySelector(".c-rhs").value) || 0
+      }));
+      return { sense, cx, cy, nonneg, constraints };
+    }
+
+    function intersectLines(l1, l2) {
+      const det = l1.a * l2.b - l2.a * l1.b;
+      if (Math.abs(det) < 1e-10) return null;
+      const x = (l1.c * l2.b - l2.c * l1.b) / det;
+      const y = (l1.a * l2.c - l2.a * l1.c) / det;
+      return { x, y };
+    }
+
+    function isFeasible(pt, model) {
+      const eps = 1e-7;
+      if (model.nonneg && (pt.x < -eps || pt.y < -eps)) return false;
+      for (const c of model.constraints) {
+        const val = c.a * pt.x + c.b * pt.y;
+        if (c.op === "<=" && val > c.rhs + eps) return false;
+        if (c.op === ">=" && val < c.rhs - eps) return false;
+        if (c.op === "=" && Math.abs(val - c.rhs) > eps) return false;
+      }
+      return true;
+    }
+
+    function sortPolygonCCW(points) {
+      if (points.length <= 2) return points;
+      const cx = points.reduce((s, p) => s + p.x, 0) / points.length;
+      const cy = points.reduce((s, p) => s + p.y, 0) / points.length;
+      return [...points].sort((p1, p2) => Math.atan2(p1.y - cy, p1.x - cx) - Math.atan2(p2.y - cy, p2.x - cx));
+    }
+
+    function getLevelLinePoints(cx, cy, z, maxCoord) {
+      const pts = [];
+      if (Math.abs(cy) > 1e-9) {
+        const y0 = z / cy;
+        if (y0 >= -maxCoord && y0 <= maxCoord) pts.push({ x: 0, y: y0 });
+        const yMax = (z - cx * maxCoord) / cy;
+        if (yMax >= -maxCoord && yMax <= maxCoord) pts.push({ x: maxCoord, y: yMax });
+      }
+      if (Math.abs(cx) > 1e-9) {
+        const x0 = z / cx;
+        if (x0 >= -maxCoord && x0 <= maxCoord) pts.push({ x: x0, y: 0 });
+        const xMax = (z - cy * maxCoord) / cx;
+        if (xMax >= -maxCoord && xMax <= maxCoord) pts.push({ x: xMax, y: maxCoord });
+      }
+      return pts.length >= 2 ? [pts[0], pts[1]] : [];
+    }
+
+    function renderDual(model) {
+      const dualSense = model.sense === "max" ? "Minimiser W" : "Maximiser W";
+      const terms = model.constraints.map((c, idx) => `${c.rhs} u_${idx + 1}`).join(" + ") || "0";
+      const dualC1 = model.constraints.map((c, idx) => `${c.a} u_${idx + 1}`).join(" + ") || "0";
+      const dualC2 = model.constraints.map((c, idx) => `${c.b} u_${idx + 1}`).join(" + ") || "0";
+      const op1 = model.sense === "max" ? "≥" : "≤";
+      const op2 = model.sense === "max" ? "≥" : "≤";
+
+      document.getElementById("dual").innerHTML = `
+        <p><strong>${dualSense} =</strong> ${terms}</p>
+        <p>Sous contraintes : ${dualC1} ${op1} ${model.cx} &nbsp;|&nbsp; ${dualC2} ${op2} ${model.cy}</p>
+      `;
+    }
+
+    function renderLatex(model, best) {
+      const senseTex = model.sense === "max" ? "\\max" : "\\min";
+      const lines = model.constraints.map((c) => {
+        const opTex = c.op === "<=" ? "\\le" : c.op === ">=" ? "\\ge" : "=";
+        return `  & ${c.a}x + ${c.b}y ${opTex} ${c.rhs} \\\\`;
+      });
+      const nonnegTex = model.nonneg ? "  & x, y \\ge 0" : "";
+      const solTex = best
+        ? `\n% Solution optimale : x = ${best.x.toFixed(3)}, y = ${best.y.toFixed(3)}, Z = ${best.z.toFixed(3)}`
+        : "\n% Aucune solution réalisable bornée trouvée";
+
+      const tex = `\\begin{aligned}\n${senseTex} \\quad Z &= ${model.cx}x + ${model.cy}y \\\\\n\\text{s.c.} \\quad\n${lines.join("\n")}\n${nonnegTex}\n\\end{aligned}${solTex}`;
+      document.getElementById("latexOut").textContent = tex;
+    }
+
+    function solveAndPlot() {
+      const model = getModel();
+      const lines = model.constraints.map((c) => ({ a: c.a, b: c.b, c: c.rhs }));
+      if (model.nonneg) {
+        lines.push({ a: 1, b: 0, c: 0 });
+        lines.push({ a: 0, b: 1, c: 0 });
+      }
+
+      const candidates = [];
+      for (let i = 0; i < lines.length; i++) {
+        for (let j = i + 1; j < lines.length; j++) {
+          const pt = intersectLines(lines[i], lines[j]);
+          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            candidates.push({
+              x: Math.abs(pt.x) < 1e-9 ? 0 : pt.x,
+              y: Math.abs(pt.y) < 1e-9 ? 0 : pt.y
+            });
+          }
+        }
+      }
+
+      const unique = [];
+      for (const p of candidates) {
+        if (!unique.some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 1e-6)) {
+          unique.push(p);
+        }
+      }
+
+      const feasible = sortPolygonCCW(unique.filter((p) => isFeasible(p, model)));
+      lastFeasible = feasible;
+
+      let maxCoord = 10;
+      for (const p of feasible) {
+        maxCoord = Math.max(maxCoord, Math.abs(p.x) * 1.3, Math.abs(p.y) * 1.3);
+      }
+      for (const c of model.constraints) {
+        if (Math.abs(c.a) > 1e-9) maxCoord = Math.max(maxCoord, Math.abs(c.rhs / c.a) * 1.2);
+        if (Math.abs(c.b) > 1e-9) maxCoord = Math.max(maxCoord, Math.abs(c.rhs / c.b) * 1.2);
+      }
+      maxCoord = Math.min(Math.max(maxCoord, 8), 100);
+      lastBounds = { maxCoord };
+
+      const traces = [];
+      if (feasible.length >= 3) {
+        const closed = [...feasible, feasible[0]];
+        traces.push({
+          x: closed.map((p) => p.x),
+          y: closed.map((p) => p.y),
+          fill: "toself",
+          fillcolor: "rgba(31, 94, 255, 0.16)",
+          line: { color: "#1f5eff", width: 2 },
+          name: "Région réalisable"
+        });
+      }
+
+      model.constraints.forEach((c, idx) => {
+        let xs = [];
+        let ys = [];
+        if (Math.abs(c.b) > 1e-9) {
+          xs = [-maxCoord, maxCoord];
+          ys = xs.map((x) => (c.rhs - c.a * x) / c.b);
+        } else if (Math.abs(c.a) > 1e-9) {
+          const xVal = c.rhs / c.a;
+          xs = [xVal, xVal];
+          ys = [-maxCoord, maxCoord];
+        }
+        traces.push({
+          x: xs, y: ys, mode: "lines",
+          line: { dash: "dash", width: 1.5 },
+          name: `C${idx + 1}: ${c.a}x + ${c.b}y ${c.op} ${c.rhs}`
+        });
+      });
+
+      let best = null;
+      if (feasible.length > 0) {
+        const scored = feasible.map((p) => ({ ...p, z: model.cx * p.x + model.cy * p.y }));
+        best = scored.reduce((acc, cur) => {
+          if (!acc) return cur;
+          return model.sense === "max" ? (cur.z > acc.z ? cur : acc) : (cur.z < acc.z ? cur : acc);
+        }, null);
+
+        traces.push({
+          x: scored.map((p) => p.x),
+          y: scored.map((p) => p.y),
+          mode: "markers+text",
+          text: scored.map((p) => `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`),
+          textposition: "top center",
+          marker: { size: 8, color: "#0f172a" },
+          name: "Sommets réalisables"
+        });
+
+        traces.push({
+          x: [best.x], y: [best.y],
+          mode: "markers",
+          marker: { size: 13, color: "#dc2626", symbol: "star" },
+          name: "Optimum"
+        });
+
+        const zVals = scored.map((p) => p.z);
+        const minZ = Math.min(...zVals);
+        const maxZ = Math.max(...zVals);
+        const span = Math.max(maxZ - minZ, 10);
+        const slider = document.getElementById("zSlider");
+        slider.min = (minZ - 0.25 * span).toFixed(2);
+        slider.max = (maxZ + 0.25 * span).toFixed(2);
+        slider.step = (span / 100).toFixed(3);
+        slider.value = best.z.toFixed(2);
+      }
+
+      traces.push({ x: [], y: [], mode: "lines", line: { color: "#dc2626", width: 2.5 }, name: "Droite Z" });
+
+      Plotly.newPlot("plot", traces, {
+        xaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "x" },
+        yaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "y", scaleanchor: "x" },
+        margin: { t: 20, r: 20, b: 45, l: 45 }
+      }, { responsive: true });
+
+      updateZLine();
+
+      document.getElementById("result").innerHTML = best
+        ? `<p><strong>Point optimal :</strong> x = <strong>${best.x.toFixed(3)}</strong>, y = <strong>${best.y.toFixed(3)}</strong></p>
+           <p><strong>Valeur optimale :</strong> <span class="badge">Z = ${best.z.toFixed(3)}</span></p>`
+        : `<p>Aucune solution réalisable trouvée pour ces contraintes.</p>`;
+
+      renderDual(model);
+      renderLatex(model, best);
+    }
+
+    function updateZLine() {
+      const model = getModel();
+      const z = parseFloat(document.getElementById("zSlider").value) || 0;
+      document.getElementById("zValue").textContent = `Z = ${z.toFixed(2)}`;
+      const pts = getLevelLinePoints(model.cx, model.cy, z, lastBounds.maxCoord);
+      const plotDiv = document.getElementById("plot");
+      const zTraceIndex = plotDiv.data ? plotDiv.data.length - 1 : -1;
+      if (zTraceIndex >= 0) {
+        Plotly.restyle(plotDiv, {
+          x: [pts.map((p) => p.x)],
+          y: [pts.map((p) => p.y)]
+        }, [zTraceIndex]);
+      }
+    }
+
+    function copyLatex() {
+      const txt = document.getElementById("latexOut").textContent;
+      navigator.clipboard?.writeText(txt);
+    }
+
+    renderConstraints();
+    solveAndPlot();
+  </script>
+</body>
+</html>
