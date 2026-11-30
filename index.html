@@ -3,88 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solveur Graphique PL (2 variables)</title>
+  <title>Solveur Graphique PL — 2 Variables</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
-      --bg: #f6f8fb;
-      --card: #ffffff;
-      --border: #dde3ec;
-      --text: #18202c;
-      --muted: #5c687a;
-      --accent: #1f5eff;
+      --bg: #f3f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dce3ec;
+      --border-strong: #c5d0df;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --success-bg: #ecfdf5;
+      --success-text: #047857;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    h1, h2, h3 { margin: 0 0 12px 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
-    input, select, button {
-      padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
-    input[type="number"] { width: 82px; }
-    button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button.secondary { background: #eef2f7; color: var(--text); border: 1px solid var(--border); }
-    .constraint-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #eef4ff; color: var(--accent); font-weight: 600; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: clamp(12px, 3vw, 28px);
+      display: grid;
+      gap: clamp(14px, 2vw, 22px);
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 2.5vw, 24px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: clamp(0.875rem, 1.4vw, 0.975rem);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.2vw, 22px);
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+      font-weight: 700;
+    }
+
+    .card h3 {
+      margin: 18px 0 10px;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .objective-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      padding: 12px 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .field-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    input[type="number"],
+    select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="number"] {
+      width: clamp(68px, 14vw, 90px);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .constraints-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .constraint-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .constraint-idx {
+      min-width: 28px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary);
+    }
+
+    .sym {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background: #ffffff;
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .btn-icon:hover {
+      color: #b91c1c;
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: clamp(14px, 2vw, 22px);
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #plot {
+      width: 100%;
+      height: clamp(320px, 52vh, 520px);
+    }
+
+    .slider-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .slider-box input[type="range"] {
+      flex: 1 1 180px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-success {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .optimum-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 6px;
+      font-size: 0.94rem;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr.is-optimal td {
+      background: var(--success-bg);
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .dual-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .dual-box p {
+      margin: 0 0 6px;
+    }
+
+    .dual-box p:last-child {
+      margin-bottom: 0;
+    }
+
     pre {
-      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
-      overflow-x: auto; font-size: 13px; margin: 8px 0 0 0;
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      overflow-x: auto;
     }
-    #plot { width: 100%; height: 480px; }
-    .slider-box { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
-    .slider-box input[type="range"] { flex: 1; }
+
+    .copy-status {
+      font-size: 0.84rem;
+      color: var(--success-text);
+      font-weight: 600;
+      min-height: 1.2em;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Programmation Linéaire — Méthode Graphique (2 variables)</h1>
-      <div class="row" style="margin-bottom: 12px;">
-        <label>Sens :
-          <select id="sense">
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1 class="topbar-title">Programmation Linéaire — Résolution Graphique</h1>
+        <p class="topbar-subtitle">Région réalisable, droite de niveau Z, dualité et export LaTeX (2 variables)</p>
+      </div>
+      <span class="badge">Client-side · GitHub Pages</span>
+    </header>
+
+    <section class="card" aria-label="Définition du problème">
+      <div class="card-header">
+        <h2>Fonction objectif et contraintes</h2>
+      </div>
+
+      <div class="objective-bar">
+        <label class="field-group">
+          <span>Sens</span>
+          <select id="sense" onchange="solveAndPlot()">
             <option value="max" selected>Maximiser Z</option>
             <option value="min">Minimiser Z</option>
           </select>
         </label>
-        <span><strong>Z =</strong></span>
-        <input id="cx" type="number" step="any" value="3" /> <span>x +</span>
-        <input id="cy" type="number" step="any" value="5" /> <span>y</span>
-        <label style="margin-left: 12px;">
-          <input id="nonneg" type="checkbox" checked /> x ≥ 0, y ≥ 0
+
+        <span class="field-group">
+          <strong>Z =</strong>
+          <input id="cx" type="number" step="any" value="3" oninput="solveAndPlot()" />
+          <span class="sym">x +</span>
+          <input id="cy" type="number" step="any" value="5" oninput="solveAndPlot()" />
+          <span class="sym">y</span>
+        </span>
+
+        <label class="check-label">
+          <input id="nonneg" type="checkbox" checked onchange="solveAndPlot()" />
+          <span>x ≥ 0, y ≥ 0</span>
         </label>
       </div>
 
       <h3>Contraintes</h3>
-      <div id="constraints"></div>
-      <div class="row" style="margin-top: 10px;">
-        <button class="secondary" type="button" onclick="addConstraint()">+ Ajouter contrainte</button>
-        <button type="button" onclick="solveAndPlot()">Résoudre et tracer</button>
-      </div>
-    </div>
+      <div id="constraints" class="constraints-list"></div>
 
-    <div class="grid-2">
-      <div class="card">
-        <h2>Graphique & Région réalisable</h2>
-        <div id="plot"></div>
-        <div class="slider-box">
-          <label for="zSlider"><strong>Droite Z :</strong></label>
-          <input id="zSlider" type="range" step="0.1" oninput="updateZLine()" />
-          <span id="zValue" class="badge">Z = 0</span>
+      <div class="actions-bar">
+        <button type="button" class="btn-secondary" onclick="addConstraint()">+ Ajouter contrainte</button>
+        <button type="button" class="btn-secondary" onclick="resetDefaults()">Exemple par défaut</button>
+        <button type="button" class="btn-primary" onclick="solveAndPlot()">Mettre à jour le graphique</button>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="card" aria-label="Visualisation graphique">
+        <div class="card-header">
+          <h2>Région réalisable et droite de niveau</h2>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Solution optimale & Dual</h2>
-        <div id="result"></div>
-        <h3 style="margin-top: 16px;">Problème dual</h3>
-        <div id="dual"></div>
-        <h3 style="margin-top: 16px;">Export LaTeX</h3>
-        <button class="secondary" type="button" onclick="copyLatex()">Copier le code LaTeX</button>
+        <div id="plot"></div>
+
+        <div class="slider-box">
+          <label for="zSlider"><strong>Curseur Z :</strong></label>
+          <input id="zSlider" type="range" step="0.1" oninput="updateZLine()" />
+          <span id="zValue" class="badge">Z = 0.00</span>
+        </div>
+      </section>
+
+      <aside class="card" aria-label="Résultats, dual et LaTeX">
+        <h2>Solution optimale</h2>
+        <div id="result" class="optimum-box"></div>
+
+        <h3>Évaluation des sommets réalisables</h3>
+        <div id="verticesTableWrap" class="table-wrap"></div>
+
+        <h3>Problème dual</h3>
+        <div id="dual" class="dual-box"></div>
+
+        <div class="card-header" style="margin-top: 18px; margin-bottom: 8px;">
+          <h3 style="margin: 0;">Export LaTeX</h3>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="copyStatus" class="copy-status"></span>
+            <button type="button" class="btn-secondary" onclick="copyLatex()">Copier LaTeX</button>
+          </div>
+        </div>
         <pre id="latexOut"></pre>
-      </div>
+      </aside>
     </div>
   </div>
 
@@ -95,31 +478,47 @@
       { a: 3, b: 2, op: "<=", rhs: 18 }
     ];
 
-    let lastFeasible = [];
     let lastBounds = { maxCoord: 12 };
 
-    function renderConstraints(items = defaultConstraints) {
-      const container = document.getElementById("constraints");
-      container.innerHTML = "";
-      items.forEach((c) => addConstraint(c));
+    function renumberConstraints() {
+      const rows = [...document.querySelectorAll(".constraint-row")];
+      rows.forEach((row, idx) => {
+        const badge = row.querySelector(".constraint-idx");
+        if (badge) badge.textContent = `C${idx + 1}`;
+      });
     }
 
     function addConstraint(c = { a: 1, b: 1, op: "<=", rhs: 10 }) {
       const container = document.getElementById("constraints");
-      const div = document.createElement("div");
-      div.className = "constraint-row";
-      div.innerHTML = `
-        <input class="c-a" type="number" step="any" value="${c.a}" /> <span>x +</span>
-        <input class="c-b" type="number" step="any" value="${c.b}" /> <span>y</span>
-        <select class="c-op">
+      const row = document.createElement("div");
+      row.className = "constraint-row";
+      row.innerHTML = `
+        <span class="constraint-idx">C</span>
+        <input class="c-a" type="number" step="any" value="${c.a}" aria-label="Coefficient de x" oninput="solveAndPlot()" />
+        <span class="sym">x +</span>
+        <input class="c-b" type="number" step="any" value="${c.b}" aria-label="Coefficient de y" oninput="solveAndPlot()" />
+        <span class="sym">y</span>
+        <select class="c-op" aria-label="Opérateur" onchange="solveAndPlot()">
           <option value="<=" ${c.op === "<=" ? "selected" : ""}>≤</option>
           <option value=">=" ${c.op === ">=" ? "selected" : ""}>≥</option>
           <option value="=" ${c.op === "=" ? "selected" : ""}>=</option>
         </select>
-        <input class="c-rhs" type="number" step="any" value="${c.rhs}" />
-        <button class="secondary" type="button" onclick="this.parentElement.remove(); solveAndPlot();">✕</button>
+        <input class="c-rhs" type="number" step="any" value="${c.rhs}" aria-label="Second membre" oninput="solveAndPlot()" />
+        <button type="button" class="btn-icon" title="Supprimer la contrainte" aria-label="Supprimer la contrainte" onclick="this.parentElement.remove(); renumberConstraints(); solveAndPlot();">✕</button>
       `;
-      container.appendChild(div);
+      container.appendChild(row);
+      renumberConstraints();
+    }
+
+    function resetDefaults() {
+      document.getElementById("sense").value = "max";
+      document.getElementById("cx").value = "3";
+      document.getElementById("cy").value = "5";
+      document.getElementById("nonneg").checked = true;
+      const container = document.getElementById("constraints");
+      container.innerHTML = "";
+      defaultConstraints.forEach((c) => addConstraint(c));
+      solveAndPlot();
     }
 
     function getModel() {
@@ -140,9 +539,10 @@
     function intersectLines(l1, l2) {
       const det = l1.a * l2.b - l2.a * l1.b;
       if (Math.abs(det) < 1e-10) return null;
-      const x = (l1.c * l2.b - l2.c * l1.b) / det;
-      const y = (l1.a * l2.c - l2.a * l1.c) / det;
-      return { x, y };
+      return {
+        x: (l1.c * l2.b - l2.c * l1.b) / det,
+        y: (l1.a * l2.c - l2.a * l1.c) / det
+      };
     }
 
     function isFeasible(pt, model) {
@@ -159,9 +559,11 @@
 
     function sortPolygonCCW(points) {
       if (points.length <= 2) return points;
-      const cx = points.reduce((s, p) => s + p.x, 0) / points.length;
-      const cy = points.reduce((s, p) => s + p.y, 0) / points.length;
-      return [...points].sort((p1, p2) => Math.atan2(p1.y - cy, p1.x - cx) - Math.atan2(p2.y - cy, p2.x - cx));
+      const mx = points.reduce((s, p) => s + p.x, 0) / points.length;
+      const my = points.reduce((s, p) => s + p.y, 0) / points.length;
+      return [...points].sort(
+        (p1, p2) => Math.atan2(p1.y - my, p1.x - mx) - Math.atan2(p2.y - my, p2.x - mx)
+      );
     }
 
     function getLevelLinePoints(cx, cy, z, maxCoord) {
@@ -181,17 +583,53 @@
       return pts.length >= 2 ? [pts[0], pts[1]] : [];
     }
 
+    function renderVerticesTable(scored, best) {
+      const wrap = document.getElementById("verticesTableWrap");
+      if (!scored.length) {
+        wrap.innerHTML = `<p style="padding: 10px 12px; margin: 0; color: var(--muted);">Aucun sommet réalisable à afficher.</p>`;
+        return;
+      }
+
+      const rowsHtml = scored
+        .map((pt, i) => {
+          const isOpt = best && Math.hypot(pt.x - best.x, pt.y - best.y) < 1e-6;
+          return `
+            <tr class="${isOpt ? "is-optimal" : ""}">
+              <td>S${i + 1}</td>
+              <td>${pt.x.toFixed(2)}</td>
+              <td>${pt.y.toFixed(2)}</td>
+              <td>${pt.z.toFixed(2)}${isOpt ? " ★" : ""}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Sommet</th>
+              <th>x</th>
+              <th>y</th>
+              <th>Z</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
     function renderDual(model) {
       const dualSense = model.sense === "max" ? "Minimiser W" : "Maximiser W";
-      const terms = model.constraints.map((c, idx) => `${c.rhs} u_${idx + 1}`).join(" + ") || "0";
-      const dualC1 = model.constraints.map((c, idx) => `${c.a} u_${idx + 1}`).join(" + ") || "0";
-      const dualC2 = model.constraints.map((c, idx) => `${c.b} u_${idx + 1}`).join(" + ") || "0";
-      const op1 = model.sense === "max" ? "≥" : "≤";
-      const op2 = model.sense === "max" ? "≥" : "≤";
+      const objTerms = model.constraints.map((c, idx) => `${c.rhs} u<sub>${idx + 1}</sub>`).join(" + ") || "0";
+      const c1 = model.constraints.map((c, idx) => `${c.a} u<sub>${idx + 1}</sub>`).join(" + ") || "0";
+      const c2 = model.constraints.map((c, idx) => `${c.b} u<sub>${idx + 1}</sub>`).join(" + ") || "0";
+      const op = model.sense === "max" ? "≥" : "≤";
 
       document.getElementById("dual").innerHTML = `
-        <p><strong>${dualSense} =</strong> ${terms}</p>
-        <p>Sous contraintes : ${dualC1} ${op1} ${model.cx} &nbsp;|&nbsp; ${dualC2} ${op2} ${model.cy}</p>
+        <p><strong>${dualSense} =</strong> ${objTerms}</p>
+        <p><strong>Contrainte x :</strong> ${c1} ${op} ${model.cx}</p>
+        <p><strong>Contrainte y :</strong> ${c2} ${op} ${model.cy}</p>
       `;
     }
 
@@ -203,8 +641,8 @@
       });
       const nonnegTex = model.nonneg ? "  & x, y \\ge 0" : "";
       const solTex = best
-        ? `\n% Solution optimale : x = ${best.x.toFixed(3)}, y = ${best.y.toFixed(3)}, Z = ${best.z.toFixed(3)}`
-        : "\n% Aucune solution réalisable bornée trouvée";
+        ? `\n% Optimum : (x, y) = (${best.x.toFixed(3)}, ${best.y.toFixed(3)}), Z = ${best.z.toFixed(3)}`
+        : "\n% Aucune solution réalisable trouvée";
 
       const tex = `\\begin{aligned}\n${senseTex} \\quad Z &= ${model.cx}x + ${model.cy}y \\\\\n\\text{s.c.} \\quad\n${lines.join("\n")}\n${nonnegTex}\n\\end{aligned}${solTex}`;
       document.getElementById("latexOut").textContent = tex;
@@ -239,7 +677,6 @@
       }
 
       const feasible = sortPolygonCCW(unique.filter((p) => isFeasible(p, model)));
-      lastFeasible = feasible;
 
       let maxCoord = 10;
       for (const p of feasible) {
@@ -259,8 +696,8 @@
           x: closed.map((p) => p.x),
           y: closed.map((p) => p.y),
           fill: "toself",
-          fillcolor: "rgba(31, 94, 255, 0.16)",
-          line: { color: "#1f5eff", width: 2 },
+          fillcolor: "rgba(29, 78, 216, 0.16)",
+          line: { color: "#1d4ed8", width: 2.2 },
           name: "Région réalisable"
         });
       }
@@ -277,15 +714,18 @@
           ys = [-maxCoord, maxCoord];
         }
         traces.push({
-          x: xs, y: ys, mode: "lines",
+          x: xs,
+          y: ys,
+          mode: "lines",
           line: { dash: "dash", width: 1.5 },
           name: `C${idx + 1}: ${c.a}x + ${c.b}y ${c.op} ${c.rhs}`
         });
       });
 
       let best = null;
+      let scored = [];
       if (feasible.length > 0) {
-        const scored = feasible.map((p) => ({ ...p, z: model.cx * p.x + model.cy * p.y }));
+        scored = feasible.map((p) => ({ ...p, z: model.cx * p.x + model.cy * p.y }));
         best = scored.reduce((acc, cur) => {
           if (!acc) return cur;
           return model.sense === "max" ? (cur.z > acc.z ? cur : acc) : (cur.z < acc.z ? cur : acc);
@@ -298,13 +738,14 @@
           text: scored.map((p) => `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`),
           textposition: "top center",
           marker: { size: 8, color: "#0f172a" },
-          name: "Sommets réalisables"
+          name: "Sommets"
         });
 
         traces.push({
-          x: [best.x], y: [best.y],
+          x: [best.x],
+          y: [best.y],
           mode: "markers",
-          marker: { size: 13, color: "#dc2626", symbol: "star" },
+          marker: { size: 14, color: "#dc2626", symbol: "star" },
           name: "Optimum"
         });
 
@@ -315,25 +756,39 @@
         const slider = document.getElementById("zSlider");
         slider.min = (minZ - 0.25 * span).toFixed(2);
         slider.max = (maxZ + 0.25 * span).toFixed(2);
-        slider.step = (span / 100).toFixed(3);
+        slider.step = (span / 120).toFixed(3);
         slider.value = best.z.toFixed(2);
       }
 
-      traces.push({ x: [], y: [], mode: "lines", line: { color: "#dc2626", width: 2.5 }, name: "Droite Z" });
+      traces.push({
+        x: [],
+        y: [],
+        mode: "lines",
+        line: { color: "#dc2626", width: 2.5 },
+        name: "Droite Z"
+      });
 
-      Plotly.newPlot("plot", traces, {
-        xaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "x" },
-        yaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "y", scaleanchor: "x" },
-        margin: { t: 20, r: 20, b: 45, l: 45 }
-      }, { responsive: true });
+      Plotly.newPlot(
+        "plot",
+        traces,
+        {
+          xaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "x" },
+          yaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "y", scaleanchor: "x" },
+          margin: { t: 18, r: 16, b: 44, l: 46 },
+          legend: { orientation: "h", y: -0.18 }
+        },
+        { responsive: true, displaylogo: false }
+      );
 
       updateZLine();
 
       document.getElementById("result").innerHTML = best
-        ? `<p><strong>Point optimal :</strong> x = <strong>${best.x.toFixed(3)}</strong>, y = <strong>${best.y.toFixed(3)}</strong></p>
-           <p><strong>Valeur optimale :</strong> <span class="badge">Z = ${best.z.toFixed(3)}</span></p>`
-        : `<p>Aucune solution réalisable trouvée pour ces contraintes.</p>`;
+        ? `<div><strong>Point optimal :</strong> (${best.x.toFixed(3)}, ${best.y.toFixed(3)})</div>
+           <div><strong>Valeur optimale :</strong> <span class="badge badge-success">Z = ${best.z.toFixed(3)}</span></div>`
+        : `<div><span class="badge badge-warn">Aucune solution réalisable</span></div>
+           <div style="color: var(--muted);">Vérifiez la compatibilité des contraintes saisies.</div>`;
 
+      renderVerticesTable(scored, best);
       renderDual(model);
       renderLatex(model, best);
     }
@@ -346,20 +801,37 @@
       const plotDiv = document.getElementById("plot");
       const zTraceIndex = plotDiv.data ? plotDiv.data.length - 1 : -1;
       if (zTraceIndex >= 0) {
-        Plotly.restyle(plotDiv, {
-          x: [pts.map((p) => p.x)],
-          y: [pts.map((p) => p.y)]
-        }, [zTraceIndex]);
+        Plotly.restyle(
+          plotDiv,
+          {
+            x: [pts.map((p) => p.x)],
+            y: [pts.map((p) => p.y)]
+          },
+          [zTraceIndex]
+        );
       }
     }
 
     function copyLatex() {
       const txt = document.getElementById("latexOut").textContent;
-      navigator.clipboard?.writeText(txt);
+      const status = document.getElementById("copyStatus");
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          status.textContent = "Copié !";
+          setTimeout(() => (status.textContent = ""), 2000);
+        });
+      }
     }
 
-    renderConstraints();
-    solveAndPlot();
+    const resizeObserver = new ResizeObserver(() => {
+      const plotDiv = document.getElementById("plot");
+      if (plotDiv && plotDiv.data) {
+        Plotly.Plots.resize(plotDiv);
+      }
+    });
+    resizeObserver.observe(document.getElementById("plot"));
+
+    resetDefaults();
   </script>
 </body>
 </html>
