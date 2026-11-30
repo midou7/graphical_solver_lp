@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solveur Graphique PL — 2 Variables</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
-    :root {
+    :root,
+    [data-theme="light"] {
       --bg: #f3f6fa;
       --surface: #ffffff;
       --surface-alt: #f8fafc;
+      --topbar-grad: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
       --border: #dce3ec;
       --border-strong: #c5d0df;
       --text: #0f172a;
@@ -21,10 +23,48 @@
       --success-text: #047857;
       --warn-bg: #fffbeb;
       --warn-text: #b45309;
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 8px;
+      --danger-hover-bg: #fef2f2;
+      --danger-hover-border: #fecaca;
+      --danger-hover-text: #b91c1c;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --region-fill: rgba(29, 78, 216, 0.16);
+      --region-line: #1d4ed8;
+      --vertex-dot: #0f172a;
+      --opt-color: #ef4444;
+      --plot-bg: #ffffff;
+      --plot-grid: #e2e8f0;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --topbar-grad: linear-gradient(135deg, #111827 0%, #172033 100%);
+      --border: #283548;
+      --border-strong: #3a4b63;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --success-text: #34d399;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-text: #fbbf24;
+      --danger-hover-bg: rgba(239, 68, 68, 0.16);
+      --danger-hover-border: rgba(239, 68, 68, 0.45);
+      --danger-hover-text: #f87171;
+      --code-bg: #050811;
+      --code-text: #e2e8f0;
+      --region-fill: rgba(59, 130, 246, 0.22);
+      --region-line: #60a5fa;
+      --vertex-dot: #f8fafc;
+      --opt-color: #f87171;
+      --plot-bg: #111827;
+      --plot-grid: #243044;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     }
 
     *, *::before, *::after {
@@ -37,6 +77,7 @@
       color: var(--text);
       font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -50,7 +91,7 @@
     }
 
     .topbar {
-      background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+      background: var(--topbar-grad);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: clamp(16px, 2.5vw, 24px);
@@ -73,6 +114,13 @@
       margin: 4px 0 0;
       color: var(--muted);
       font-size: clamp(0.875rem, 1.4vw, 0.975rem);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
 
     .card {
@@ -104,6 +152,25 @@
       font-size: clamp(0.95rem, 1.5vw, 1.05rem);
       font-weight: 600;
       color: var(--text);
+    }
+
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .presets-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
     }
 
     .objective-bar {
@@ -141,7 +208,7 @@
       padding: 0 10px;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      background: #ffffff;
+      background: var(--surface);
       color: var(--text);
       font-size: 0.92rem;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -157,7 +224,7 @@
     select:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
 
     .constraints-list {
@@ -225,7 +292,7 @@
     }
 
     .btn-secondary {
-      background: #ffffff;
+      background: var(--surface);
       color: var(--text);
       border-color: var(--border-strong);
     }
@@ -234,19 +301,25 @@
       background: var(--surface-alt);
     }
 
+    .btn-preset.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
     .btn-icon {
       width: 34px;
       height: 34px;
       padding: 0;
-      background: #ffffff;
+      background: var(--surface);
       color: var(--muted);
       border-color: var(--border);
     }
 
     .btn-icon:hover {
-      color: #b91c1c;
-      border-color: #fecaca;
-      background: #fef2f2;
+      color: var(--danger-hover-text);
+      border-color: var(--danger-hover-border);
+      background: var(--danger-hover-bg);
     }
 
     .main-grid {
@@ -313,8 +386,16 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       display: grid;
-      gap: 6px;
+      gap: 8px;
       font-size: 0.94rem;
+    }
+
+    .notice-line {
+      font-size: 0.86rem;
+      color: var(--warn-text);
+      background: var(--warn-bg);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
     }
 
     .table-wrap {
@@ -370,8 +451,8 @@
       margin: 0;
       padding: 12px 14px;
       border-radius: var(--radius-md);
-      background: #0f172a;
-      color: #e2e8f0;
+      background: var(--code-bg);
+      color: var(--code-text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.82rem;
       line-height: 1.45;
@@ -393,7 +474,13 @@
         <h1 class="topbar-title">Programmation Linéaire — Résolution Graphique</h1>
         <p class="topbar-subtitle">Région réalisable, droite de niveau Z, dualité et export LaTeX (2 variables)</p>
       </div>
-      <span class="badge">Client-side · GitHub Pages</span>
+      <div class="topbar-actions">
+        <span class="badge">GitHub Pages</span>
+        <button type="button" id="themeToggle" class="btn-secondary" onclick="toggleTheme()" aria-label="Basculer entre thème clair et sombre">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">Mode sombre</span>
+        </button>
+      </div>
     </header>
 
     <section class="card" aria-label="Définition du problème">
@@ -401,10 +488,23 @@
         <h2>Fonction objectif et contraintes</h2>
       </div>
 
+      <div class="presets-bar" role="group" aria-label="Exemples prédéfinis">
+        <span class="presets-label">Exemples :</span>
+        <button type="button" id="preset-bounded" class="btn-secondary btn-preset active" onclick="loadPreset('bounded')">
+          Borné
+        </button>
+        <button type="button" id="preset-degenerate" class="btn-secondary btn-preset" onclick="loadPreset('degenerate')">
+          Dégénéré
+        </button>
+        <button type="button" id="preset-unbounded" class="btn-secondary btn-preset" onclick="loadPreset('unbounded')">
+          Non borné
+        </button>
+      </div>
+
       <div class="objective-bar">
         <label class="field-group">
           <span>Sens</span>
-          <select id="sense" onchange="solveAndPlot()">
+          <select id="sense" onchange="onManualChange()">
             <option value="max" selected>Maximiser Z</option>
             <option value="min">Minimiser Z</option>
           </select>
@@ -412,14 +512,14 @@
 
         <span class="field-group">
           <strong>Z =</strong>
-          <input id="cx" type="number" step="any" value="3" oninput="solveAndPlot()" />
+          <input id="cx" type="number" step="any" value="3" oninput="onManualChange()" />
           <span class="sym">x +</span>
-          <input id="cy" type="number" step="any" value="5" oninput="solveAndPlot()" />
+          <input id="cy" type="number" step="any" value="5" oninput="onManualChange()" />
           <span class="sym">y</span>
         </span>
 
         <label class="check-label">
-          <input id="nonneg" type="checkbox" checked onchange="solveAndPlot()" />
+          <input id="nonneg" type="checkbox" checked onchange="onManualChange()" />
           <span>x ≥ 0, y ≥ 0</span>
         </label>
       </div>
@@ -428,8 +528,7 @@
       <div id="constraints" class="constraints-list"></div>
 
       <div class="actions-bar">
-        <button type="button" class="btn-secondary" onclick="addConstraint()">+ Ajouter contrainte</button>
-        <button type="button" class="btn-secondary" onclick="resetDefaults()">Exemple par défaut</button>
+        <button type="button" class="btn-secondary" onclick="addConstraint(); onManualChange();">+ Ajouter contrainte</button>
         <button type="button" class="btn-primary" onclick="solveAndPlot()">Mettre à jour le graphique</button>
       </div>
     </section>
@@ -472,13 +571,97 @@
   </div>
 
   <script>
-    const defaultConstraints = [
-      { a: 1, b: 0, op: "<=", rhs: 4 },
-      { a: 0, b: 2, op: "<=", rhs: 12 },
-      { a: 3, b: 2, op: "<=", rhs: 18 }
-    ];
+    const PRESETS = {
+      bounded: {
+        sense: "max",
+        cx: 3,
+        cy: 5,
+        nonneg: true,
+        constraints: [
+          { a: 1, b: 0, op: "<=", rhs: 4 },
+          { a: 0, b: 2, op: "<=", rhs: 12 },
+          { a: 3, b: 2, op: "<=", rhs: 18 }
+        ]
+      },
+      degenerate: {
+        sense: "max",
+        cx: 2,
+        cy: 3,
+        nonneg: true,
+        constraints: [
+          { a: 1, b: 1, op: "<=", rhs: 6 },
+          { a: 2, b: 1, op: "<=", rhs: 9 },
+          { a: 1, b: 2, op: "<=", rhs: 9 }
+        ]
+      },
+      unbounded: {
+        sense: "max",
+        cx: 4,
+        cy: 3,
+        nonneg: true,
+        constraints: [
+          { a: -1, b: 1, op: "<=", rhs: 2 },
+          { a: 1, b: -2, op: "<=", rhs: 4 }
+        ]
+      }
+    };
 
     let lastBounds = { maxCoord: 12 };
+
+    function getThemePalette() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      return {
+        isDark,
+        paperBg: isDark ? "#111827" : "#ffffff",
+        plotBg: isDark ? "#111827" : "#ffffff",
+        text: isDark ? "#f1f5f9" : "#0f172a",
+        grid: isDark ? "#243044" : "#e2e8f0",
+        regionFill: isDark ? "rgba(59, 130, 246, 0.22)" : "rgba(29, 78, 216, 0.16)",
+        regionLine: isDark ? "#60a5fa" : "#1d4ed8",
+        vertexDot: isDark ? "#f8fafc" : "#0f172a",
+        optColor: isDark ? "#f87171" : "#ef4444"
+      };
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("lp_solver_theme", theme);
+      const isDark = theme === "dark";
+      document.getElementById("themeIcon").textContent = isDark ? "☀️" : "🌙";
+      document.getElementById("themeLabel").textContent = isDark ? "Mode clair" : "Mode sombre";
+      solveAndPlot();
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(current === "light" ? "dark" : "light");
+    }
+
+    function setActivePresetButton(key) {
+      document.querySelectorAll(".btn-preset").forEach((btn) => {
+        btn.classList.toggle("active", btn.id === `preset-${key}`);
+      });
+    }
+
+    function onManualChange() {
+      setActivePresetButton("custom");
+      solveAndPlot();
+    }
+
+    function loadPreset(key) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+      document.getElementById("sense").value = preset.sense;
+      document.getElementById("cx").value = preset.cx;
+      document.getElementById("cy").value = preset.cy;
+      document.getElementById("nonneg").checked = preset.nonneg;
+
+      const container = document.getElementById("constraints");
+      container.innerHTML = "";
+      preset.constraints.forEach((c) => addConstraint(c));
+      setActivePresetButton(key);
+      solveAndPlot();
+    }
 
     function renumberConstraints() {
       const rows = [...document.querySelectorAll(".constraint-row")];
@@ -494,31 +677,20 @@
       row.className = "constraint-row";
       row.innerHTML = `
         <span class="constraint-idx">C</span>
-        <input class="c-a" type="number" step="any" value="${c.a}" aria-label="Coefficient de x" oninput="solveAndPlot()" />
+        <input class="c-a" type="number" step="any" value="${c.a}" aria-label="Coefficient de x" oninput="onManualChange()" />
         <span class="sym">x +</span>
-        <input class="c-b" type="number" step="any" value="${c.b}" aria-label="Coefficient de y" oninput="solveAndPlot()" />
+        <input class="c-b" type="number" step="any" value="${c.b}" aria-label="Coefficient de y" oninput="onManualChange()" />
         <span class="sym">y</span>
-        <select class="c-op" aria-label="Opérateur" onchange="solveAndPlot()">
+        <select class="c-op" aria-label="Opérateur" onchange="onManualChange()">
           <option value="<=" ${c.op === "<=" ? "selected" : ""}>≤</option>
           <option value=">=" ${c.op === ">=" ? "selected" : ""}>≥</option>
           <option value="=" ${c.op === "=" ? "selected" : ""}>=</option>
         </select>
-        <input class="c-rhs" type="number" step="any" value="${c.rhs}" aria-label="Second membre" oninput="solveAndPlot()" />
-        <button type="button" class="btn-icon" title="Supprimer la contrainte" aria-label="Supprimer la contrainte" onclick="this.parentElement.remove(); renumberConstraints(); solveAndPlot();">✕</button>
+        <input class="c-rhs" type="number" step="any" value="${c.rhs}" aria-label="Second membre" oninput="onManualChange()" />
+        <button type="button" class="btn-icon" title="Supprimer la contrainte" aria-label="Supprimer la contrainte" onclick="this.parentElement.remove(); renumberConstraints(); onManualChange();">✕</button>
       `;
       container.appendChild(row);
       renumberConstraints();
-    }
-
-    function resetDefaults() {
-      document.getElementById("sense").value = "max";
-      document.getElementById("cx").value = "3";
-      document.getElementById("cy").value = "5";
-      document.getElementById("nonneg").checked = true;
-      const container = document.getElementById("constraints");
-      container.innerHTML = "";
-      defaultConstraints.forEach((c) => addConstraint(c));
-      solveAndPlot();
     }
 
     function getModel() {
@@ -555,6 +727,24 @@
         if (c.op === "=" && Math.abs(val - c.rhs) > eps) return false;
       }
       return true;
+    }
+
+    function countBindingConstraints(pt, lines) {
+      const eps = 1e-6;
+      return lines.filter((l) => Math.abs(l.a * pt.x + l.b * pt.y - l.c) <= eps).length;
+    }
+
+    function checkUnbounded(feasible, best, model) {
+      if (!best || feasible.length === 0) return false;
+      const dirX = model.sense === "max" ? model.cx : -model.cx;
+      const dirY = model.sense === "max" ? model.cy : -model.cy;
+      const norm = Math.hypot(dirX, dirY);
+      if (norm < 1e-9) return false;
+      const ux = dirX / norm;
+      const uy = dirY / norm;
+      const step = 50;
+      const probe = { x: best.x + step * ux, y: best.y + step * uy };
+      return isFeasible(probe, model);
     }
 
     function sortPolygonCCW(points) {
@@ -595,7 +785,7 @@
           const isOpt = best && Math.hypot(pt.x - best.x, pt.y - best.y) < 1e-6;
           return `
             <tr class="${isOpt ? "is-optimal" : ""}">
-              <td>S${i + 1}</td>
+              <td>S${i + 1}${pt.isDegenerate ? " (dég.)" : ""}</td>
               <td>${pt.x.toFixed(2)}</td>
               <td>${pt.y.toFixed(2)}</td>
               <td>${pt.z.toFixed(2)}${isOpt ? " ★" : ""}</td>
@@ -633,22 +823,26 @@
       `;
     }
 
-    function renderLatex(model, best) {
+    function renderLatex(model, best, isUnbounded) {
       const senseTex = model.sense === "max" ? "\\max" : "\\min";
       const lines = model.constraints.map((c) => {
         const opTex = c.op === "<=" ? "\\le" : c.op === ">=" ? "\\ge" : "=";
         return `  & ${c.a}x + ${c.b}y ${opTex} ${c.rhs} \\\\`;
       });
       const nonnegTex = model.nonneg ? "  & x, y \\ge 0" : "";
-      const solTex = best
-        ? `\n% Optimum : (x, y) = (${best.x.toFixed(3)}, ${best.y.toFixed(3)}), Z = ${best.z.toFixed(3)}`
-        : "\n% Aucune solution réalisable trouvée";
+      let solTex = "\n% Aucune solution réalisable trouvée";
+      if (best && isUnbounded) {
+        solTex = "\n% Problème non borné dans la direction de l'objectif";
+      } else if (best) {
+        solTex = `\n% Optimum : (x, y) = (${best.x.toFixed(3)}, ${best.y.toFixed(3)}), Z = ${best.z.toFixed(3)}`;
+      }
 
       const tex = `\\begin{aligned}\n${senseTex} \\quad Z &= ${model.cx}x + ${model.cy}y \\\\\n\\text{s.c.} \\quad\n${lines.join("\n")}\n${nonnegTex}\n\\end{aligned}${solTex}`;
       document.getElementById("latexOut").textContent = tex;
     }
 
     function solveAndPlot() {
+      const palette = getThemePalette();
       const model = getModel();
       const lines = model.constraints.map((c) => ({ a: c.a, b: c.b, c: c.rhs }));
       if (model.nonneg) {
@@ -696,8 +890,8 @@
           x: closed.map((p) => p.x),
           y: closed.map((p) => p.y),
           fill: "toself",
-          fillcolor: "rgba(29, 78, 216, 0.16)",
-          line: { color: "#1d4ed8", width: 2.2 },
+          fillcolor: palette.regionFill,
+          line: { color: palette.regionLine, width: 2.2 },
           name: "Région réalisable"
         });
       }
@@ -724,12 +918,23 @@
 
       let best = null;
       let scored = [];
+      let isUnbounded = false;
+      let hasDegenerate = false;
+
       if (feasible.length > 0) {
-        scored = feasible.map((p) => ({ ...p, z: model.cx * p.x + model.cy * p.y }));
+        scored = feasible.map((p) => {
+          const bindingCount = countBindingConstraints(p, lines);
+          const isDegenerate = bindingCount > 2;
+          if (isDegenerate) hasDegenerate = true;
+          return { ...p, z: model.cx * p.x + model.cy * p.y, isDegenerate };
+        });
+
         best = scored.reduce((acc, cur) => {
           if (!acc) return cur;
           return model.sense === "max" ? (cur.z > acc.z ? cur : acc) : (cur.z < acc.z ? cur : acc);
         }, null);
+
+        isUnbounded = checkUnbounded(feasible, best, model);
 
         traces.push({
           x: scored.map((p) => p.x),
@@ -737,17 +942,20 @@
           mode: "markers+text",
           text: scored.map((p) => `(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`),
           textposition: "top center",
-          marker: { size: 8, color: "#0f172a" },
+          textfont: { color: palette.text },
+          marker: { size: 8, color: palette.vertexDot },
           name: "Sommets"
         });
 
-        traces.push({
-          x: [best.x],
-          y: [best.y],
-          mode: "markers",
-          marker: { size: 14, color: "#dc2626", symbol: "star" },
-          name: "Optimum"
-        });
+        if (!isUnbounded) {
+          traces.push({
+            x: [best.x],
+            y: [best.y],
+            mode: "markers",
+            marker: { size: 14, color: palette.optColor, symbol: "star" },
+            name: "Optimum"
+          });
+        }
 
         const zVals = scored.map((p) => p.z);
         const minZ = Math.min(...zVals);
@@ -764,7 +972,7 @@
         x: [],
         y: [],
         mode: "lines",
-        line: { color: "#dc2626", width: 2.5 },
+        line: { color: palette.optColor, width: 2.5 },
         name: "Droite Z"
       });
 
@@ -772,25 +980,56 @@
         "plot",
         traces,
         {
-          xaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "x" },
-          yaxis: { range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord], title: "y", scaleanchor: "x" },
+          paper_bgcolor: palette.paperBg,
+          plot_bgcolor: palette.plotBg,
+          font: { color: palette.text },
+          xaxis: {
+            range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord],
+            title: "x",
+            gridcolor: palette.grid,
+            zerolinecolor: palette.grid
+          },
+          yaxis: {
+            range: [model.nonneg ? -0.5 : -maxCoord * 0.2, maxCoord],
+            title: "y",
+            scaleanchor: "x",
+            gridcolor: palette.grid,
+            zerolinecolor: palette.grid
+          },
           margin: { t: 18, r: 16, b: 44, l: 46 },
-          legend: { orientation: "h", y: -0.18 }
+          legend: { orientation: "h", y: -0.18, font: { color: palette.text } }
         },
         { responsive: true, displaylogo: false }
       );
 
       updateZLine();
 
-      document.getElementById("result").innerHTML = best
-        ? `<div><strong>Point optimal :</strong> (${best.x.toFixed(3)}, ${best.y.toFixed(3)})</div>
-           <div><strong>Valeur optimale :</strong> <span class="badge badge-success">Z = ${best.z.toFixed(3)}</span></div>`
-        : `<div><span class="badge badge-warn">Aucune solution réalisable</span></div>
-           <div style="color: var(--muted);">Vérifiez la compatibilité des contraintes saisies.</div>`;
+      const degNotice = hasDegenerate
+        ? `<div class="notice-line">Sommet dégénéré détecté (plus de 2 droites actives concourent au même point).</div>`
+        : "";
 
-      renderVerticesTable(scored, best);
+      if (!best) {
+        document.getElementById("result").innerHTML = `
+          <div><span class="badge badge-warn">Aucune solution réalisable</span></div>
+          <div style="color: var(--muted);">Vérifiez la compatibilité des contraintes saisies.</div>
+        `;
+      } else if (isUnbounded) {
+        document.getElementById("result").innerHTML = `
+          <div><span class="badge badge-warn">Problème non borné</span></div>
+          <div style="color: var(--muted);">La région réalisable s'étend indéfiniment dans la direction de l'objectif (${model.sense === "max" ? "croissance" : "décroissance"} de Z).</div>
+          ${degNotice}
+        `;
+      } else {
+        document.getElementById("result").innerHTML = `
+          <div><strong>Point optimal :</strong> (${best.x.toFixed(3)}, ${best.y.toFixed(3)})</div>
+          <div><strong>Valeur optimale :</strong> <span class="badge badge-success">Z = ${best.z.toFixed(3)}</span></div>
+          ${degNotice}
+        `;
+      }
+
+      renderVerticesTable(scored, isUnbounded ? null : best);
       renderDual(model);
-      renderLatex(model, best);
+      renderLatex(model, best, isUnbounded);
     }
 
     function updateZLine() {
@@ -831,7 +1070,14 @@
     });
     resizeObserver.observe(document.getElementById("plot"));
 
-    resetDefaults();
+    const savedTheme = localStorage.getItem("lp_solver_theme");
+    const initialTheme =
+      savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", initialTheme);
+    document.getElementById("themeIcon").textContent = initialTheme === "dark" ? "☀️" : "🌙";
+    document.getElementById("themeLabel").textContent = initialTheme === "dark" ? "Mode clair" : "Mode sombre";
+
+    loadPreset("bounded");
   </script>
 </body>
 </html>
